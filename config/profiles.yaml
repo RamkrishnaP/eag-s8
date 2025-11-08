@@ -1,0 +1,72 @@
+# config/profiles.yaml → Agent Profiles / Persona Settings
+# Role: Defines agent-specific config: name, strategy, preferences, tool categories.
+
+agent:
+  name: Cortex-R
+  id: cortex_r_001
+  description: >
+    A reasoning-driven AI agent capable of using external tools
+    and memory to solve complex tasks step-by-step.
+
+strategy:
+  type: conservative # Options: conservative, retry_once, explore_all
+  max_steps: 3 # Maximum tool-use iterations before termination
+
+memory:
+  top_k: 3
+  type_filter: tool_output # Options: tool_output, fact, query, all
+  embedding_model: none # Disabled - set to 'nomic-embed-text' if Ollama is running
+  embedding_url: null # Set to http://localhost:11434/api/embeddings if using Ollama
+
+llm:
+  text_generation: gemini
+  embedding: nomic
+
+persona:
+  tone: concise
+  verbosity: low
+  behavior_tags: [rational, focused, tool-using]
+
+# MCP Servers Configuration
+# IMPORTANT: Only include MCP servers that provide TOOLS
+# Do NOT include mcp_server_telegram.py - it's the bot interface, not a tool provider!
+
+mcp_servers:
+  # Math and utility tools
+  - id: math
+    script: mcp_server_1.py
+    cwd: /Users/myuser/Downloads/S8 Share
+
+  # Document search and extraction tools
+  - id: documents
+    script: mcp_server_2.py
+    cwd: /Users/myuser/Downloads/S8 Share
+
+  # Web search tools (CRITICAL for Telegram workflow)
+  # Provides: search, fetch_content
+  - id: websearch
+    script: mcp_server_3.py
+    cwd: /Users/myuser/Downloads/S8 Share
+
+  # Google services (CRITICAL for Telegram workflow)
+  # Provides: create_and_populate_sheet, send_email
+  - id: google
+    script: mcp_server_google.py
+    cwd: /Users/myuser/Downloads/S8 Share
+# REMOVED: telegram entry
+# Reason: mcp_server_telegram.py is the Telegram bot INTERFACE, not an MCP tool server
+# It should run separately, not be loaded as an MCP server by the agent
+# This was causing initialization issues and conflicts
+
+# The Telegram bot (mcp_server_telegram.py) runs independently and calls the agent
+# via telegram_agent.py, which then uses the agent.py core system to access
+# the MCP servers listed above.
+
+# Workflow:
+# Telegram Message → mcp_server_telegram.py → telegram_agent.py → agent.py
+#                                                                      ↓
+#                                                                 MultiMCP loads:
+#                                                                 - math
+#                                                                 - documents
+#                                                                 - websearch
+#                                                                 - google
